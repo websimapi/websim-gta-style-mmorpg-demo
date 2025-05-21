@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GTA-Style MMORPG Demo</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- PlayCanvas Engine -->
+    <script src="https://code.playcanvas.com/playcanvas-stable.min.js"></script>
+</head>
+<body>
+    <canvas id="application-canvas"></canvas>
+    
+    <div id="ui-container">
+        <div id="health-bar">
+            <div id="health-fill"></div>
+        </div>
+        <div id="mini-map"></div>
+        <div id="player-info">
+            <span id="player-name">Player_001</span>
+            <span id="level">Level 1</span>
+        </div>
+        <div id="controls-help">
+            WASD: Move | SPACE: Jump | MOUSE: Look | F: Enter/Exit Vehicle | R: Reload
+        </div>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "playcanvas": "https://code.playcanvas.com/playcanvas-stable.min.js"
+            }
+        }
+    </script>
+    <script type="module" src="app.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
+
