@@ -13,6 +13,18 @@ app.setCanvasResolution(pc.RESOLUTION_AUTO);
 // Ensure our canvas is resized when window changes size
 window.addEventListener('resize', () => app.resizeCanvas());
 
+// Register script types before creating entities
+// This ensures scripts are available when we create entities
+app.scripts.create('playerController', {
+    initialize: function() {
+        // Initialize player properties
+        this.speed = this.speed || 7;
+        this.sprintMultiplier = this.sprintMultiplier || 1.5;
+        this.jumpForce = this.jumpForce || 400;
+        this.cameraDistance = this.cameraDistance || 5;
+    }
+});
+
 // Create a camera
 const camera = new pc.Entity('camera');
 camera.addComponent('camera', {
@@ -50,10 +62,6 @@ const assets = {
     vehicleModel: {
         url: 'vehicle_model.json',
         type: 'model'
-    },
-    buildingModels: {
-        url: 'building_models.json',
-        type: 'model'
     }
 };
 
@@ -76,4 +84,3 @@ function init() {
     // Start the application update loop
     app.start();
 }
-

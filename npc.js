@@ -54,19 +54,21 @@ function createNPC(app, id, x, z) {
     material.update();
     npc.model.material = material;
     
-    // Store NPC properties directly on the entity instead of using scripts
-    npc.moveSpeed = 2 + Math.random() * 2;
-    npc.wanderRadius = 20;
-    npc.updateFrequency = 3; // seconds between direction changes
+    // Add NPC behavior component
+    npc.addComponent('script');
+    npc.script.create('npcController', {
+        attributes: {
+            moveSpeed: 2 + Math.random() * 2,
+            wanderRadius: 20,
+            updateFrequency: 3
+        }
+    });
     
     // Add nametag
     addNametag(app, npc, `Player_${100 + id}`);
     
     // Add to scene
     app.root.addChild(npc);
-    
-    // Start NPC wandering behavior
-    startWandering(app, npc);
     
     return npc;
 }
@@ -91,20 +93,11 @@ function addNametag(app, npc, name) {
     // Position above the NPC
     nametag.setLocalPosition(0, 1.2, 0);
     
-    // Make the nametag face the camera directly instead of using scripts
-    npc.on('update', function() {
-        // Get camera position (assuming it's the first camera)
-        const camera = app.root.findByName('camera');
-        if (camera) {
-            // Make the nametag face the camera
-            const position = nametag.getPosition();
-            const cameraPos = camera.getPosition();
-            
-            // Calculate direction from nametag to camera
-            const direction = new pc.Vec3().sub2(cameraPos, position).normalize();
-            
-            // Make the nametag face the camera
-            nametag.lookAt(cameraPos);
+    // Add script component for billboard behavior
+    nametag.addComponent('script');
+    nametag.script.create('billboardText', {
+        attributes: {
+            camera: app.root.findByName('camera')
         }
     });
     
@@ -112,51 +105,76 @@ function addNametag(app, npc, name) {
     npc.addChild(nametag);
 }
 
-function startWandering(app, npc) {
-    // Set up random movement
-    let targetPosition = new pc.Vec3();
-    let moveDirection = new pc.Vec3();
-    let timeSinceDirectionChange = 0;
-    
-    // Instead of using script system, use the app's update event
-    app.on('update', function(dt) {
-        timeSinceDirectionChange += dt;
+// NPC Controller script - register before creating entities
+pc.script.create('npcController', {
+    initialize: function() {
+        this.targetPosition = new pc.Vec3();
+        this.moveDirection = new pc.Vec3();
+        this.timeSinceDirectionChange = 0;
+        
+        // Get attributes with default values if not set
+        this.moveSpeed = this.moveSpeed || 2;
+        this.wanderRadius = this.wanderRadius || 20;
+        this.updateFrequency = this.updateFrequency || 3;
+    },
+
+    update: function(dt) {
+        this.timeSinceDirectionChange += dt;
         
         // Change direction periodically
-        if (timeSinceDirectionChange >= npc.updateFrequency) {
+        if (this.timeSinceDirectionChange >= this.updateFrequency) {
             // Pick a random point within wander radius
             const angle = Math.random() * Math.PI * 2;
-            const distance = Math.random() * npc.wanderRadius;
+            const distance = Math.random() * this.wanderRadius;
+            const npcPos = this.entity.getPosition();
             
-            targetPosition.set(
-                npc.getPosition().x + Math.cos(angle) * distance,
-                npc.getPosition().y,
-                npc.getPosition().z + Math.sin(angle) * distance
+            this.targetPosition.set(
+                npcPos.x + Math.cos(angle) * distance,
+                npcPos.y,
+                npcPos.z + Math.sin(angle) * distance
             );
             
             // Calculate direction to target
-            moveDirection.sub2(targetPosition, npc.getPosition());
-            moveDirection.y = 0; // Keep on ground plane
+            this.moveDirection.sub2(this.targetPosition, npcPos);
+            this.moveDirection.y = 0; // Keep on ground plane
             
-            if (moveDirection.length() > 0.1) {
-                moveDirection.normalize();
+            if (this.moveDirection.length() > 0.1) {
+                this.moveDirection.normalize();
                 
                 // Update NPC rotation to face movement direction
-                const newRotation = Math.atan2(moveDirection.x, moveDirection.z) * 180 / Math.PI;
-                npc.setLocalEulerAngles(0, newRotation, 0);
+                const newRotation = Math.atan2(this.moveDirection.x, this.moveDirection.z) * 180 / Math.PI;
+                this.entity.setLocalEulerAngles(0, newRotation, 0);
             }
             
-            timeSinceDirectionChange = 0;
+            this.timeSinceDirectionChange = 0;
         }
         
         // Move in the current direction
-        const distance = npc.moveSpeed * dt;
+        const distance = this.moveSpeed * dt;
+        const currentPos = this.entity.getPosition();
         
-        const currentPos = npc.getPosition();
-        npc.setPosition(
-            currentPos.x + moveDirection.x * distance,
+        this.entity.setPosition(
+            currentPos.x + this.moveDirection.x * distance,
             currentPos.y,
-            currentPos.z + moveDirection.z * distance
+            currentPos.z + this.moveDirection.z * distance
         );
-    });
-}
+    }
+});
+
+// Billboard script for making text face camera
+pc.script.create('billboardText', {
+    initialize: function() {
+        // Default to first camera if not specified
+        if (!this.camera) {
+            this.camera = this.app.root.findByName('camera');
+        }
+    },
+    
+    update: function() {
+        if (this.camera) {
+            // Make the text face the camera
+            const cameraPos = this.camera.getPosition();
+            this.entity.lookAt(cameraPos);
+        }
+    }
+});
