@@ -54,15 +54,10 @@ function createNPC(app, id, x, z) {
     material.update();
     npc.model.material = material;
     
-    // Add behavior script
-    npc.addComponent('script');
-    npc.script.create('npcController', {
-        attributes: {
-            moveSpeed: 2 + Math.random() * 2,
-            wanderRadius: 20,
-            updateFrequency: 3 // seconds between direction changes
-        }
-    });
+    // Store NPC properties directly on the entity instead of using scripts
+    npc.moveSpeed = 2 + Math.random() * 2;
+    npc.wanderRadius = 20;
+    npc.updateFrequency = 3; // seconds between direction changes
     
     // Add nametag
     addNametag(app, npc, `Player_${100 + id}`);
@@ -71,7 +66,7 @@ function createNPC(app, id, x, z) {
     app.root.addChild(npc);
     
     // Start NPC wandering behavior
-    startWandering(npc);
+    startWandering(app, npc);
     
     return npc;
 }
@@ -96,28 +91,42 @@ function addNametag(app, npc, name) {
     // Position above the NPC
     nametag.setLocalPosition(0, 1.2, 0);
     
-    // Add script to make the nametag face the camera
-    nametag.addComponent('script');
-    nametag.script.create('facingCamera', {});
+    // Make the nametag face the camera directly instead of using scripts
+    npc.on('update', function() {
+        // Get camera position (assuming it's the first camera)
+        const camera = app.root.findByName('camera');
+        if (camera) {
+            // Make the nametag face the camera
+            const position = nametag.getPosition();
+            const cameraPos = camera.getPosition();
+            
+            // Calculate direction from nametag to camera
+            const direction = new pc.Vec3().sub2(cameraPos, position).normalize();
+            
+            // Make the nametag face the camera
+            nametag.lookAt(cameraPos);
+        }
+    });
     
     // Add as child of NPC
     npc.addChild(nametag);
 }
 
-function startWandering(npc) {
+function startWandering(app, npc) {
     // Set up random movement
     let targetPosition = new pc.Vec3();
     let moveDirection = new pc.Vec3();
     let timeSinceDirectionChange = 0;
     
-    npc.script.npcController.on('update', function(dt) {
+    // Instead of using script system, use the app's update event
+    app.on('update', function(dt) {
         timeSinceDirectionChange += dt;
         
         // Change direction periodically
-        if (timeSinceDirectionChange >= this.updateFrequency) {
+        if (timeSinceDirectionChange >= npc.updateFrequency) {
             // Pick a random point within wander radius
             const angle = Math.random() * Math.PI * 2;
-            const distance = Math.random() * this.wanderRadius;
+            const distance = Math.random() * npc.wanderRadius;
             
             targetPosition.set(
                 npc.getPosition().x + Math.cos(angle) * distance,
@@ -141,7 +150,7 @@ function startWandering(npc) {
         }
         
         // Move in the current direction
-        const distance = npc.script.npcController.moveSpeed * dt;
+        const distance = npc.moveSpeed * dt;
         
         const currentPos = npc.getPosition();
         npc.setPosition(
@@ -151,4 +160,3 @@ function startWandering(npc) {
         );
     });
 }
-
