@@ -1,6 +1,6 @@
 import { createPlayerEntity } from './player.js';
 import { createWorld } from './world.js';
-import { spawnNPCs } from './npc.js';
+import { spawnNPCs, setupNPCBehavior } from './npc.js';
 
 // Create the PlayCanvas application
 const canvas = document.getElementById('application-canvas');
@@ -12,18 +12,6 @@ app.setCanvasResolution(pc.RESOLUTION_AUTO);
 
 // Ensure our canvas is resized when window changes size
 window.addEventListener('resize', () => app.resizeCanvas());
-
-// Register script types before creating entities
-// This ensures scripts are available when we create entities
-app.scripts.create('playerController', {
-    initialize: function() {
-        // Initialize player properties
-        this.speed = this.speed || 7;
-        this.sprintMultiplier = this.sprintMultiplier || 1.5;
-        this.jumpForce = this.jumpForce || 400;
-        this.cameraDistance = this.cameraDistance || 5;
-    }
-});
 
 // Create a camera
 const camera = new pc.Entity('camera');
@@ -80,6 +68,9 @@ function init() {
     
     // Spawn NPCs (other players in the MMORPG)
     const npcs = spawnNPCs(app, 20); // Spawn 20 NPCs
+    
+    // Set up NPC behavior with a single update handler
+    setupNPCBehavior(app, npcs);
     
     // Start the application update loop
     app.start();

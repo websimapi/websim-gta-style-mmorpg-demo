@@ -55,13 +55,29 @@ function setupThirdPersonCamera(app, player, camera) {
     // Position the camera behind the player
     const cameraOffset = new pc.Vec3(0, 2, -5);
     
-    // Camera follow script
-    player.script.create('cameraFollow', {
-        attributes: {
-            camera: camera,
-            offset: cameraOffset,
-            smoothness: 0.1
-        }
+    app.on('update', function(dt) {
+        // Get player position
+        const playerPos = player.getPosition();
+        
+        // Calculate target camera position (behind and above player)
+        const targetPos = new pc.Vec3(
+            playerPos.x + cameraOffset.x,
+            playerPos.y + cameraOffset.y,
+            playerPos.z + cameraOffset.z
+        );
+        
+        // Smoothly move camera to target position
+        const currentPos = camera.getPosition();
+        const newPos = new pc.Vec3(
+            pc.math.lerp(currentPos.x, targetPos.x, 0.1),
+            pc.math.lerp(currentPos.y, targetPos.y, 0.1),
+            pc.math.lerp(currentPos.z, targetPos.z, 0.1)
+        );
+        
+        camera.setPosition(newPos);
+        
+        // Make camera look at player
+        camera.lookAt(playerPos.x, playerPos.y + 1, playerPos.z);
     });
 }
 
@@ -80,74 +96,14 @@ function setupControls(app, player, camera) {
         mouseY = pc.math.clamp(mouseY, -89, 89);
     });
     
-    // Create player control script
-    player.script.create('playerInput', {
-        attributes: {
-            keyboard: keyboard,
-            mouseX: mouseX,
-            mouseY: mouseY,
-            playerYaw: playerYaw,
-            camera: camera
-        }
-    });
-}
-
-// Register the camera follow script
-pc.script.create('cameraFollow', {
-    initialize: function() {
-        this.camera = this.camera || this.app.root.findByName('camera');
-        this.offset = this.offset || new pc.Vec3(0, 2, -5);
-        this.smoothness = this.smoothness || 0.1;
-    },
-    
-    update: function(dt) {
-        if (!this.camera) return;
-        
-        // Get player position
-        const playerPos = this.entity.getPosition();
-        
-        // Calculate target camera position (behind and above player)
-        const targetPos = new pc.Vec3(
-            playerPos.x + this.offset.x,
-            playerPos.y + this.offset.y,
-            playerPos.z + this.offset.z
-        );
-        
-        // Smoothly move camera to target position
-        const currentPos = this.camera.getPosition();
-        const newPos = new pc.Vec3(
-            pc.math.lerp(currentPos.x, targetPos.x, this.smoothness),
-            pc.math.lerp(currentPos.y, targetPos.y, this.smoothness),
-            pc.math.lerp(currentPos.z, targetPos.z, this.smoothness)
-        );
-        
-        this.camera.setPosition(newPos);
-        
-        // Make camera look at player
-        this.camera.lookAt(playerPos.x, playerPos.y + 1, playerPos.z);
-    }
-});
-
-// Register the player input script
-pc.script.create('playerInput', {
-    initialize: function() {
-        this.keyboard = this.keyboard || new pc.Keyboard(document);
-        this.mouseX = this.mouseX || 0;
-        this.mouseY = this.mouseY || 0;
-        this.playerYaw = this.playerYaw || 0;
-        this.camera = this.camera || this.app.root.findByName('camera');
-    },
-    
-    update: function(dt) {
-        if (!this.entity.rigidbody) return;
-        
+    app.on('update', function (dt) {
         // Update player rotation based on mouse
-        this.playerYaw = this.mouseX;
-        this.entity.setLocalEulerAngles(0, this.playerYaw, 0);
+        playerYaw = mouseX;
+        player.setLocalEulerAngles(0, playerYaw, 0);
         
         // Get current forward and right vectors
-        const forward = this.camera.forward;
-        const right = this.camera.right;
+        const forward = camera.forward;
+        const right = camera.right;
         forward.y = 0;
         right.y = 0;
         forward.normalize();
@@ -156,16 +112,16 @@ pc.script.create('playerInput', {
         // Calculate movement direction
         const movement = new pc.Vec3();
         
-        if (this.keyboard.isPressed(pc.KEY_W)) {
+        if (keyboard.isPressed(pc.KEY_W)) {
             movement.add(forward);
         }
-        if (this.keyboard.isPressed(pc.KEY_S)) {
+        if (keyboard.isPressed(pc.KEY_S)) {
             movement.sub(forward);
         }
-        if (this.keyboard.isPressed(pc.KEY_A)) {
+        if (keyboard.isPressed(pc.KEY_A)) {
             movement.sub(right);
         }
-        if (this.keyboard.isPressed(pc.KEY_D)) {
+        if (keyboard.isPressed(pc.KEY_D)) {
             movement.add(right);
         }
         
@@ -175,24 +131,24 @@ pc.script.create('playerInput', {
         }
         
         // Apply movement speed
-        const controller = this.entity.script.playerController;
-        const speed = this.keyboard.isPressed(pc.KEY_SHIFT) && controller ? 
-            controller.speed * controller.sprintMultiplier : 
-            (controller ? controller.speed : 7);
+        const speed = keyboard.isPressed(pc.KEY_SHIFT) ? 
+            player.script.playerController.speed * player.script.playerController.sprintMultiplier : 
+            player.script.playerController.speed;
         
         movement.scale(speed * dt);
         
         // Set player velocity
-        const currentVelocity = this.entity.rigidbody.linearVelocity;
-        this.entity.rigidbody.linearVelocity = new pc.Vec3(
+        const currentVelocity = player.rigidbody.linearVelocity;
+        player.rigidbody.linearVelocity = new pc.Vec3(
             movement.x, 
             currentVelocity.y, 
             movement.z
         );
         
         // Handle jumping
-        if (this.keyboard.wasPressed(pc.KEY_SPACE) && controller) {
-            this.entity.rigidbody.applyImpulse(0, controller.jumpForce, 0);
+        if (keyboard.wasPressed(pc.KEY_SPACE)) {
+            player.rigidbody.applyImpulse(0, player.script.playerController.jumpForce, 0);
         }
-    }
-});
+    });
+}
+
